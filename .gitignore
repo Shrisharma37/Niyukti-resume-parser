@@ -1,3 +1,4 @@
+
 # Secrets
 .env
 .env.*
@@ -9,22 +10,13 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
 
 # Node
 node_modules/
 frontend/dist/
-
-# OS and editor
-.DS_Store
-.vscode/
-
-# Salesforce CLI cache
-.sf/
-
-# Python
-*.egg-info/
-.mypy_cache/
-.ruff_cache/
 
 # Build artifacts
 build/
@@ -36,3 +28,11 @@ dist/
 # Local databases
 *.db
 *.sqlite3
+
+# OS and editor
+.DS_Store
+.vscode/
+.idea/
+
+# Salesforce CLI cache
+.sf/
