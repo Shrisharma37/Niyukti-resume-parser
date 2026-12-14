@@ -20,3 +20,19 @@ frontend/dist/
 
 # Salesforce CLI cache
 .sf/
+
+# Python
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+
+# Build artifacts
+build/
+dist/
+
+# Logs
+*.log
+
+# Local databases
+*.db
+*.sqlite3
