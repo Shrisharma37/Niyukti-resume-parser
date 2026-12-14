@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Parser</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <span class="badge">Resume Parsing System</span>
+      <h1>Resume Parser</h1>
+      <p class="subtitle">
+        Upload a PDF or DOCX resume to extract structured candidate JSON.
+        Click <strong>View JSON</strong> to inspect the output and persist it to MongoDB.
+      </p>
+    </header>
+
+    <section class="card upload-card" aria-label="Resume Upload">
+      <form id="upload-form" novalidate>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Select or drop a PDF or DOCX resume">
+          <input
+            id="file-input"
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            hidden
+          />
+          <div class="dropzone-icon" aria-hidden="true">&#128196;</div>
+          <p class="dropzone-title">Click to choose a file or drag and drop</p>
+          <p class="dropzone-hint">Supported formats: PDF (.pdf), Word (.docx) &bull; Max 10 MB</p>
+        </div>
+
+        <div id="file-info" class="file-info hidden">
+          <span id="file-name" class="file-name"></span>
+          <span id="file-size" class="file-size"></span>
+          <button id="clear-file-btn" type="button" class="btn-clear" aria-label="Remove selected file">&times;</button>
+        </div>
+
+        <button id="parse-btn" type="submit" class="btn btn-primary" disabled>
+          <span id="parse-spinner" class="spinner hidden" aria-hidden="true"></span>
+          <span id="parse-btn-text">Upload / Parse</span>
+        </button>
+      </form>
+
+      <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+      <div id="post-parse-actions" class="post-parse-actions hidden">
+        <div class="post-parse-summary">
+          <strong>Parsing complete.</strong>
+          <span>Click View JSON to display the parsed JSON and save it to MongoDB.</span>
+        </div>
+        <button id="view-json-btn" type="button" class="btn btn-secondary">
+          View JSON
+        </button>
+      </div>
+    </section>
+
+    <section id="json-panel" class="card json-panel hidden" aria-label="Parsed JSON Output">
+      <div class="json-panel-header">
+        <h2>Parsed JSON</h2>
+        <div class="json-actions">
+          <button id="copy-json-btn" type="button" class="btn btn-outline">Copy JSON</button>
+        </div>
+      </div>
+
+      <div id="db-status-bar" class="db-status-bar hidden" role="status" aria-live="polite">
+        <span id="db-status-text"></span>
+        <button id="retry-save-btn" type="button" class="btn btn-retry hidden">Retry Save</button>
+      </div>
+
+      <pre id="json-output" class="json-output"></pre>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
