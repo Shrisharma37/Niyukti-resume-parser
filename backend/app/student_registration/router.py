@@ -47,7 +47,7 @@ def _wants_json(request: Request) -> bool:
 
 def _build_portal_student_url() -> str:
     base = (settings.STUDENT_PORTAL_URL or "").strip().rstrip("/")
-    return f"{base}/student" if base else ""
+    return f"{base}/student" if base else "/student"
 
 
 def _render_error_page(title: str, errors: list[str], status_code: int) -> HTMLResponse:
@@ -171,13 +171,18 @@ async def register_student(
             status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    redirect_response = RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
+    redirect_response = RedirectResponse(url="/resume-parser", status_code=status.HTTP_303_SEE_OTHER)
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    )
     redirect_response.set_cookie(
         key=settings.REGISTRATION_COOKIE_NAME,
         value=registration_id,
         max_age=settings.REGISTRATION_TTL_MINUTES * 60,
         httponly=True,
         samesite="lax",
+        secure=is_https,
         path="/",
     )
     return redirect_response
@@ -193,7 +198,7 @@ async def get_registration_context(
     service: StudentRegistrationService = Depends(get_registration_service),
 ):
     """Verify the active HttpOnly registration session for the resume parser frontend."""
-    portal_url = _build_portal_student_url() or None
+    portal_url = (settings.STUDENT_PORTAL_URL or "").strip().rstrip("/") or None
     registration_id = request.cookies.get(settings.REGISTRATION_COOKIE_NAME)
 
     try:

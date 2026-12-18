@@ -202,7 +202,7 @@ def test_1_registration_stores_all_eight_fields_and_sets_httponly_cookie(isolate
     )
 
     assert resp.status_code == 303
-    assert resp.headers["location"] == "/"
+    assert resp.headers["location"] == "/resume-parser"
     assert "name=" not in resp.headers["location"]
     assert "enrollment=" not in resp.headers["location"]
 
@@ -542,6 +542,48 @@ def test_merger_preserves_order_and_extracted_fields():
     assert dumped["education"]["degree"]["cgpa"] == 7.5
     assert dumped["student_details"]["name"] == "Manual Name"
     assert dumped["student_details"]["cgpa"] == 8.4
+
+
+def test_unified_single_service_routes_and_static_assets(isolated_env, monkeypatch):
+    client = isolated_env["client"]
+
+    # Landing page at /
+    home_resp = client.get("/")
+    assert home_resp.status_code == 200
+    assert "Welcome to NIYUKTI" in home_resp.text
+    assert "/portal-static/style.css" in home_resp.text
+    assert 'href="/student"' in home_resp.text
+
+    # Student registration at /student
+    monkeypatch.setattr(settings, "RESUME_PARSER_URL", "https://niyukti.onrender.com/")
+    student_resp = client.get("/student")
+    assert student_resp.status_code == 200
+    assert 'action="https://niyukti.onrender.com/student/register"' in student_resp.text
+    assert 'method="post"' in student_resp.text
+    for branch in ["CSE", "CSE-AIML", "CSE-DS", "IT", "ECE", "EE", "ME", "CE"]:
+        assert f'value="{branch}"' in student_resp.text
+    for yr in ["2027", "2028", "2029", "2030"]:
+        assert f'value="{yr}"' in student_resp.text
+    assert 'name="backlogs"' in student_resp.text
+
+    # Missing RESUME_PARSER_URL shows error & disables submit button
+    monkeypatch.setattr(settings, "RESUME_PARSER_URL", "")
+    missing_resp = client.get("/student")
+    assert missing_resp.status_code == 200
+    assert "RESUME_PARSER_URL" in missing_resp.text
+    assert "disabled" in missing_resp.text
+
+    # Resume parser frontend at /resume-parser
+    parser_resp = client.get("/resume-parser")
+    assert parser_resp.status_code == 200
+    assert "/parser-static/css/style.css" in parser_resp.text
+    assert "/parser-static/js/app.js" in parser_resp.text
+
+    # Non-colliding static asset mounts & health check
+    assert client.get("/portal-static/style.css").status_code == 200
+    assert client.get("/parser-static/css/style.css").status_code == 200
+    assert client.get("/parser-static/js/app.js").status_code == 200
+    assert client.get("/health").json() == {"status": "healthy"}
 
 
 def test_portal_app_renders_configured_and_unconfigured_states(monkeypatch):

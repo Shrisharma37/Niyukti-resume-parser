@@ -34,7 +34,8 @@ class Settings(BaseSettings):
     REGISTRATION_TTL_MINUTES: int = 60
     REGISTRATION_COOKIE_NAME: str = "niyukti_registration_id"
 
-    # Student Portal integration URL (used for linking back when registration is missing/expired)
+    # Single-service / Portal integration URLs
+    RESUME_PARSER_URL: str = ""
     STUDENT_PORTAL_URL: str = ""
 
     # File Upload limits

@@ -4,6 +4,7 @@
 
   const state = {
     registrationValid: false,
+    portalUrl: null,
     studentDetails: null,
     selectedFile: null,
     isParsing: false,
@@ -44,14 +45,23 @@
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
+  function buildStudentPortalHref(portalUrl) {
+    if (!portalUrl) return "/student";
+    const cleaned = portalUrl.replace(/\/+$/, "");
+    return cleaned.endsWith("/student") ? cleaned : `${cleaned}/student`;
+  }
+
   function setRegistrationLocked(message, portalUrl = null, type = "error") {
     state.registrationValid = false;
     state.studentDetails = null;
+    if (portalUrl) {
+      state.portalUrl = portalUrl;
+    }
     registrationBanner.className = `status-banner status-${type}`;
     registrationBannerText.textContent = message;
 
-    if (portalUrl) {
-      registrationPortalLink.href = `${portalUrl.replace(/\/+$/, "")}/student`;
+    if (type === "error") {
+      registrationPortalLink.href = buildStudentPortalHref(portalUrl || state.portalUrl);
       registrationPortalLink.classList.remove("hidden");
     } else {
       registrationPortalLink.classList.add("hidden");
@@ -63,9 +73,12 @@
     parseBtn.disabled = true;
   }
 
-  function setRegistrationVerified(details) {
+  function setRegistrationVerified(details, portalUrl = null) {
     state.registrationValid = true;
     state.studentDetails = details;
+    if (portalUrl) {
+      state.portalUrl = portalUrl;
+    }
     registrationBanner.className = "status-banner status-success";
     registrationBannerText.textContent =
       `Registered Student: ${details.name} (${details.enrollment} • ${details.branch} • Class of ${details.graduation_year})`;
@@ -92,7 +105,7 @@
         setRegistrationLocked(msg, payload?.portal_url || null, "error");
         return;
       }
-      setRegistrationVerified(payload.student_details);
+      setRegistrationVerified(payload.student_details, payload?.portal_url || null);
     } catch {
       setRegistrationLocked(
         "Unable to verify registration session. Please refresh or register again.",

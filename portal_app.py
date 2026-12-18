@@ -35,7 +35,7 @@ def get_resume_parser_url() -> str:
 
 
 app = FastAPI(title="NIYUKTI Student Portal")
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/portal-static", StaticFiles(directory=str(STATIC_DIR)), name="portal_static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
