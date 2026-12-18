@@ -8,10 +8,12 @@ when MongoDB is unreachable in normal operation.
 """
 
 import logging
+import re
 from typing import Optional
 
 from pymongo import MongoClient
 from pymongo.collection import Collection
+from pymongo.errors import OperationFailure, ServerSelectionTimeoutError
 
 from app.core.config import settings
 
@@ -19,6 +21,11 @@ logger = logging.getLogger(__name__)
 
 # Module-level cache for the client instance
 _client: Optional[MongoClient] = None
+
+
+def _redact_uri(uri: str) -> str:
+    """Mask username and password in a MongoDB connection URI for safe logging."""
+    return re.sub(r"://([^:@/]+):([^@/]+)@", "://***:***@", uri)
 
 
 def _create_client() -> MongoClient:
@@ -55,11 +62,23 @@ def _create_client() -> MongoClient:
     try:
         client = MongoClient(effective_uri, **client_kwargs)
         client.admin.command("ping")
-        uri_display = (
-            effective_uri[:40] + "..." if len(effective_uri) > 40 else effective_uri
-        )
+        safe_uri = _redact_uri(effective_uri)
+        uri_display = safe_uri[:60] + "..." if len(safe_uri) > 60 else safe_uri
         logger.info(f"[MONGODB] Connected successfully to: {uri_display}")
         return client
+    except OperationFailure as auth_err:
+        logger.error(f"[MONGODB] Authentication failed (code={auth_err.code}): {auth_err}")
+        raise RuntimeError(
+            "MongoDB Atlas authentication failed. Verify the database username, "
+            "password (URL-encoded if it contains special characters), and user permissions "
+            "in MongoDB Atlas Database Access and backend/.env."
+        ) from auth_err
+    except ServerSelectionTimeoutError as net_err:
+        logger.error(f"[MONGODB] Server selection/network timeout: {net_err}")
+        raise RuntimeError(
+            "Could not reach MongoDB server within timeout. Check network connectivity, "
+            "cluster hostname, and MongoDB Atlas Network Access (IP Allowlist)."
+        ) from net_err
     except Exception as primary_err:
         logger.error(f"[MONGODB] Connection failed: {primary_err}")
         raise RuntimeError(f"Database connection error: {primary_err}") from primary_err
