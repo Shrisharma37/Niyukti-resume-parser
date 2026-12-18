@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from pydantic import BaseModel, Field, model_validator, field_validator
 import re
 
+from app.student_registration.schemas import StudentDetailsSchema
+
 
 class ExperienceType(str, Enum):
     INTERNSHIP = "internship"
@@ -287,6 +289,12 @@ class TargetResumeSchema(BaseModel):
     certifications: TargetSkillsContainerSchema = Field(default_factory=TargetSkillsContainerSchema)
 
 
+class CombinedResumeSchema(TargetResumeSchema):
+    """Combined final schema extending TargetResumeSchema with student_details as the final field."""
+
+    student_details: StudentDetailsSchema
+
+
 class ParseOnlyResponse(BaseModel):
     success: bool = True
     parse_id: str
@@ -308,3 +316,4 @@ class SaveResumeResponse(BaseModel):
     document_id: str
     already_saved: bool = False
     message: str = "Parsed resume JSON saved to MongoDB."
+    data: Optional[CombinedResumeSchema] = None

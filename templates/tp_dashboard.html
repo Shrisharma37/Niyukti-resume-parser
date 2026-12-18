@@ -1,0 +1,37 @@
+
+{% extends "base.html" %}
+
+{% block title %}T&P Dashboard | Niyukti{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>T&P Portal</h1>
+    <p>Placement Management Dashboard</p>
+
+    <div class="portal-container">
+
+        <div class="portal-card">
+            <h2>Resume Parser</h2>
+            <p>View all uploaded student resumes and their parsed JSON.</p>
+            <a href="/tp/resumes" class="btn">Open Resume Parser</a>
+        </div>
+
+        <div class="portal-card">
+            <h2>JD Parser</h2>
+            <p>Upload and process Job Description documents.</p>
+            <a href="/tp/jd-parser" class="btn">Open JD Parser</a>
+        </div>
+
+        <div class="portal-card">
+            <h2>Create Drive</h2>
+            <p>Create placement drives and find eligible students.</p>
+            <a href="/tp/create-drive" class="btn">Create Drive</a>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,22 @@
+
+{% extends "base.html" %}
+
+{% block title %}View Resume JSON | Niyukti{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h2>Student Resume JSON</h2>
+
+    <div class="json-container">
+
+        <pre>{{ resume_json | tojson(indent=4) }}</pre>
+
+    </div>
+
+    <a href="/tp/resumes" class="btn">Back to Resume List</a>
+
+</div>
+
+{% endblock %}

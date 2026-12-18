@@ -1,0 +1,157 @@
+
+{% extends "base.html" %}
+
+{% block title %}Student Registration | Niyukti{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+    <h2>Student Registration</h2>
+    <p>Enter your details to register on Niyukti and proceed to resume upload.</p>
+
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+    {% if not resume_parser_url %}
+    <p class="error">
+        Resume parser URL is not configured. Please set <code>RESUME_PARSER_URL</code> in the environment configuration.
+    </p>
+    {% endif %}
+
+    <p id="form-error" class="error" style="display: none;"></p>
+
+    <form id="student-registration-form"
+          action="{% if resume_parser_url %}{{ resume_parser_url }}/student/register{% else %}#{% endif %}"
+          method="post"
+          novalidate>
+
+        <label for="name">Full Name</label>
+        <input id="name" type="text" name="name" placeholder="Enter your full name"
+               value="{{ form.name if form else '' }}" required>
+
+        <label for="enrollment">Enrollment Number</label>
+        <input id="enrollment" type="text" name="enrollment" placeholder="Enter enrollment number"
+               value="{{ form.enrollment if form else '' }}" required>
+
+        <label for="branch">Branch</label>
+        <select id="branch" name="branch" required>
+            <option value="">Select Branch</option>
+            {% for code, label in branches %}
+            <option value="{{ code }}" {% if form and form.branch == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="college">College</label>
+        <input id="college" type="text" name="college" placeholder="Enter college name"
+               value="{{ form.college if form else '' }}" required>
+
+        <label for="course">Course</label>
+        <input id="course" type="text" name="course" placeholder="e.g. B.Tech"
+               value="{{ form.course if form else '' }}" required>
+
+        <label for="graduation_year">Graduation Year</label>
+        <select id="graduation_year" name="graduation_year" required>
+            <option value="">Select Graduation Year</option>
+            {% for year in graduation_years %}
+            <option value="{{ year }}" {% if form and (form.graduation_year|string) == (year|string) %}selected{% endif %}>{{ year }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="cgpa">CGPA</label>
+        <input id="cgpa" type="number" name="cgpa" step="0.01" min="0" max="10"
+               placeholder="Enter CGPA (0.00 - 10.00)"
+               value="{{ form.cgpa if form else '' }}" required>
+
+        <label for="backlogs">Number of Backlogs</label>
+        <input id="backlogs" type="number" name="backlogs" step="1" min="0"
+               placeholder="Enter number of backlogs (0 or more)"
+               value="{{ form.backlogs if form else '' }}" required>
+
+        <button type="submit" class="btn" {% if not resume_parser_url %}disabled{% endif %}>
+            Continue to Resume Parser
+        </button>
+
+    </form>
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById("student-registration-form");
+    const errorEl = document.getElementById("form-error");
+    if (!form) return;
+
+    function showError(msg) {
+        errorEl.textContent = msg;
+        errorEl.style.display = "block";
+        errorEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    form.addEventListener("submit", function (event) {
+        errorEl.style.display = "none";
+        errorEl.textContent = "";
+
+        const textFields = [
+            { id: "name", label: "Full Name" },
+            { id: "enrollment", label: "Enrollment Number" },
+            { id: "college", label: "College" },
+            { id: "course", label: "Course" }
+        ];
+
+        for (const field of textFields) {
+            const input = document.getElementById(field.id);
+            input.value = input.value.trim();
+            if (!input.value) {
+                event.preventDefault();
+                showError(field.label + " is required.");
+                input.focus();
+                return;
+            }
+        }
+
+        const branch = document.getElementById("branch");
+        if (!branch.value) {
+            event.preventDefault();
+            showError("Please select your branch.");
+            branch.focus();
+            return;
+        }
+
+        const gradYear = document.getElementById("graduation_year");
+        const allowedYears = ["2027", "2028", "2029", "2030"];
+        if (!allowedYears.includes(gradYear.value)) {
+            event.preventDefault();
+            showError("Please select a valid graduation year (2027\u20132030).");
+            gradYear.focus();
+            return;
+        }
+
+        const cgpaInput = document.getElementById("cgpa");
+        const cgpaRaw = cgpaInput.value.trim();
+        if (!cgpaRaw || !/^\d+(\.\d{1,2})?$/.test(cgpaRaw)) {
+            event.preventDefault();
+            showError("CGPA must be a valid number between 0 and 10 with up to two decimal places.");
+            cgpaInput.focus();
+            return;
+        }
+        const cgpaVal = Number(cgpaRaw);
+        if (Number.isNaN(cgpaVal) || cgpaVal < 0 || cgpaVal > 10) {
+            event.preventDefault();
+            showError("CGPA must be between 0 and 10.");
+            cgpaInput.focus();
+            return;
+        }
+
+        const backlogsInput = document.getElementById("backlogs");
+        const backlogsRaw = backlogsInput.value.trim();
+        if (!backlogsRaw || !/^\d+$/.test(backlogsRaw)) {
+            event.preventDefault();
+            showError("Number of Backlogs must be a non-negative integer.");
+            backlogsInput.focus();
+            return;
+        }
+    });
+})();
+</script>
+
+{% endblock %}

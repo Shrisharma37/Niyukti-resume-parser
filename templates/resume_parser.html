@@ -1,0 +1,54 @@
+
+{% extends "base.html" %}
+
+{% block title %}Resume Parser | Niyukti{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>Resume Parser</h1>
+    <p>List of students with parsed resumes</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>S.No.</th>
+                <th>Student Name</th>
+                <th>Enrollment Number</th>
+                <th>Branch</th>
+                <th>CGPA</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for student in students %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ student.name }}</td>
+                <td>{{ student.enrollment }}</td>
+                <td>{{ student.branch }}</td>
+                <td>{{ student.cgpa }}</td>
+                <td>
+                    <a href="/tp/view-json/{{ student.id }}" class="btn">
+                        View JSON
+                    </a>
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="6">No parsed resumes available.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+    <br>
+    <a href="/tp" class="btn">Back to Dashboard</a>
+
+</div>
+
+{% endblock %}

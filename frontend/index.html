@@ -13,9 +13,14 @@
       <h1>Resume Parser</h1>
       <p class="subtitle">
         Upload a PDF or DOCX resume to extract structured candidate JSON.
-        Click <strong>View JSON</strong> to inspect the output and persist it to MongoDB.
+        Your parsed resume and registration details are combined and saved to MongoDB automatically.
       </p>
     </header>
+
+    <div id="registration-banner" class="status-banner status-info" role="status" aria-live="polite">
+      <span id="registration-banner-text">Verifying student registration session...</span>
+      <a id="registration-portal-link" class="btn btn-outline hidden" href="#">Go to Registration</a>
+    </div>
 
     <section class="card upload-card" aria-label="Resume Upload">
       <form id="upload-form" novalidate>
@@ -48,10 +53,10 @@
       <div id="post-parse-actions" class="post-parse-actions hidden">
         <div class="post-parse-summary">
           <strong>Parsing complete.</strong>
-          <span>Click View JSON to display the parsed JSON and save it to MongoDB.</span>
+          <span id="post-parse-subtitle">Combined student and resume JSON preview is ready below.</span>
         </div>
         <button id="view-json-btn" type="button" class="btn btn-secondary">
-          View JSON
+          Hide JSON
         </button>
       </div>
     </section>

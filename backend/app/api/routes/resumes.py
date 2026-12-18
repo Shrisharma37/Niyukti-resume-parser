@@ -1,6 +1,6 @@
 """API router for resume parsing, persistence, and retrieval."""
 import logging
-from fastapi import APIRouter, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 from app.schemas.resume_schema import (
     ParseOnlyResponse,
     SaveResumeRequest,
@@ -11,6 +11,19 @@ from app.services.text_extractor import TextExtractionError
 from app.services.ai_extractor import AIExtractionError
 from app.repositories.resume_repository import ResumeRepositoryError
 from app.core.config import settings
+from app.integrations.integration_service import IntegrationService
+from app.student_registration.router import (
+    RegistrationContext,
+    get_registration_service,
+    require_valid_registration,
+)
+from app.student_registration.service import (
+    RegistrationExpiredError,
+    RegistrationMissingError,
+    RegistrationNotFoundError,
+    RegistrationStorageError,
+    StudentRegistrationService,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -18,13 +31,27 @@ router = APIRouter(prefix="/resumes", tags=["Resumes"])
 resume_service = ResumeService()
 
 
+def get_integration_service(
+    registration_service: StudentRegistrationService = Depends(get_registration_service),
+) -> IntegrationService:
+    """Provide IntegrationService wired with the active registration and resume repositories."""
+    return IntegrationService(
+        registration_service=registration_service,
+        resume_repository=resume_service.repository,
+    )
+
+
 @router.post("/parse", response_model=ParseOnlyResponse, status_code=status.HTTP_200_OK)
-async def parse_resume(file: UploadFile = File(...)):
+async def parse_resume(
+    file: UploadFile = File(...),
+    registration_context: RegistrationContext = Depends(require_valid_registration),
+):
     """Upload a PDF or DOCX resume and parse it into the fixed target JSON structure.
 
-    Does NOT persist the parsed JSON to MongoDB. Persistence occurs only when
-    the client explicitly calls POST /api/resumes/save (on View JSON click).
+    Requires a valid student registration context cookie.
+    Does NOT persist the parsed JSON to MongoDB. Persistence occurs via POST /api/resumes/save.
     """
+    _ = registration_context
     if not file or not file.filename:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -73,23 +100,44 @@ async def parse_resume(file: UploadFile = File(...)):
 
 
 @router.post("/save", response_model=SaveResumeResponse, status_code=status.HTTP_200_OK)
-async def save_resume(payload: SaveResumeRequest):
-    """Validate and persist an already-parsed resume JSON document to MongoDB.
+async def save_resume(
+    payload: SaveResumeRequest,
+    registration_context: RegistrationContext = Depends(require_valid_registration),
+    integration_service: IntegrationService = Depends(get_integration_service),
+):
+    """Combine parsed resume JSON with registered student details and persist to MongoDB.
 
-    Idempotent on parse_id: repeated clicks on View JSON resolve to the same
+    Idempotent on parse_id: repeated save requests resolve to the same
     MongoDB document without creating duplicates or re-running the parser.
     """
     try:
-        return resume_service.save_parsed_resume(
+        return integration_service.save_combined_resume(
             parse_id=payload.parse_id,
-            data=payload.data,
+            resume_data=payload.data,
+            registration_id=registration_context.registration_id,
             filename=payload.filename,
+        )
+    except (RegistrationMissingError, RegistrationNotFoundError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+        )
+    except RegistrationExpiredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail=str(exc),
+        )
+    except RegistrationStorageError as exc:
+        logger.error(f"Registration lookup error during save: {str(exc)}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to retrieve student registration from MongoDB.",
         )
     except ResumeRepositoryError as re:
         logger.error(f"Database persistence error: {str(re)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to save parsed JSON to MongoDB.",
+            detail="Failed to save combined JSON to MongoDB.",
         )
     except Exception as e:
         logger.error(f"Unexpected save failure: {str(e)}")

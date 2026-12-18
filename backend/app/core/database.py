@@ -81,4 +81,7 @@ def get_collection(collection_name: str) -> Collection:
     if collection_name == settings.MONGODB_COLLECTION:
         collection.create_index("parse_id", unique=True, sparse=True)
         collection.create_index("created_at")
+    elif collection_name == settings.MONGODB_REGISTRATIONS_COLLECTION:
+        collection.create_index("registration_id", unique=True)
+        collection.create_index("expires_at", expireAfterSeconds=0)
     return collection
