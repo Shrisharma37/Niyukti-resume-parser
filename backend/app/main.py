@@ -1,30 +1,47 @@
-"""FastAPI application entry point for the Standalone Resume Parsing System."""
+"""FastAPI application entry point for the unified NIYUKTI Web Service."""
 from pathlib import Path
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.api.routes.resumes import router as resumes_router
+from app.portal.router import router as portal_router
+from app.student_registration.router import router as student_registration_router
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
+WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
+FRONTEND_DIR = WORKSPACE_ROOT / "frontend"
+PORTAL_STATIC_DIR = WORKSPACE_ROOT / "static"
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Standalone Resume Parsing System with Deterministic Python Rules & OpenAI for Projects/Experience.",
+    description="Unified NIYUKTI Platform: Student Portal, Registration, and Resume Parsing System.",
 )
 
-# Register API routes
+if settings.CORS_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+# Serve portal and parser static assets on separate non-colliding paths
+app.mount("/portal-static", StaticFiles(directory=str(PORTAL_STATIC_DIR)), name="portal_static")
+app.mount("/parser-static", StaticFiles(directory=str(FRONTEND_DIR)), name="parser_static")
+
+# Register module routers
+app.include_router(portal_router)
+app.include_router(student_registration_router)
 app.include_router(resumes_router, prefix=settings.API_V1_PREFIX)
 
-# Serve static frontend assets from top-level frontend/ directory
-app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
-
-@app.get("/", include_in_schema=False)
-def serve_frontend():
-    """Serve the standalone HTML5/CSS3/Vanilla JS interface."""
+@app.get("/resume-parser", include_in_schema=False)
+def serve_resume_parser():
+    """Serve the existing HTML5/CSS3/Vanilla JS resume parser interface."""
     return FileResponse(str(FRONTEND_DIR / "index.html"))
 
 

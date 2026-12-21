@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     MONGODB_URI: str = ""
     MONGODB_DATABASE: str = "resume_parser_db"
     MONGODB_COLLECTION: str = "resumes"
+    MONGODB_REGISTRATIONS_COLLECTION: str = "student_registrations"
+    REGISTRATION_TTL_MINUTES: int = 60
+    REGISTRATION_COOKIE_NAME: str = "niyukti_registration_id"
+
+    # Single-service / Portal integration URLs
+    RESUME_PARSER_URL: str = ""
+    STUDENT_PORTAL_URL: str = ""
 
     # File Upload limits
     MAX_UPLOAD_SIZE_MB: int = 10

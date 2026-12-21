@@ -93,6 +93,22 @@ body {
   background: #f0f6ff;
 }
 
+.dropzone.dropzone-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: #f8fafc;
+}
+
+.dropzone.dropzone-disabled:hover {
+  border-color: #b9c5d8;
+  background: #f8fafc;
+}
+
+#registration-banner {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+}
+
 .dropzone-icon {
   font-size: 2rem;
   margin-bottom: 0.4rem;

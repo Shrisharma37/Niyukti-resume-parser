@@ -1,0 +1,29 @@
+
+{% extends "base.html" %}
+
+{% block title %}Home | Niyukti{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <h1>Welcome to NIYUKTI</h1>
+    <p>AI-Powered Placement Management Platform</p>
+
+    <div class="portal-container">
+
+        <div class="portal-card">
+            <h2>Student Portal</h2>
+            <p>Register yourself and upload your resume.</p>
+            <a href="/student" class="btn">Student Portal</a>
+        </div>
+
+        <div class="portal-card">
+            <h2>T&P Portal</h2>
+            <p>Manage resumes, job descriptions and placement drives.</p>
+            <a href="/tp" class="btn">T&P Portal</a>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

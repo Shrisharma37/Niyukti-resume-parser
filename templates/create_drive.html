@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Create Drive | Niyukti{% endblock %}
+{% block content %}
+
+<div class="form-container">
+    <h2>Create Placement Drive</h2>
+
+    {# NEW: shows validation / database errors #}
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form action="/tp/create-drive" method="post">
+        <label>Drive Name</label>
+        <input type="text" name="drive_name" placeholder="Enter drive name" required>
+
+    <label>Select Branches</label>
+    <div class="branch-checkboxes">
+       {% for code, label in branches %}
+       <label><input type="checkbox" name="branches" value="{{ code }}"> {{ label }}</label>
+    {% endfor %}
+    </div>
+        <label>Minimum CGPA</label>
+        <input type="number" name="min_cgpa" min="0" max="10" step="0.01" placeholder="Enter minimum CGPA" required>
+        <button type="submit" class="btn">Show Results</button>
+    </form>
+</div>
+
+
+{% if students is defined and students is not none %}
+<div class="container">
+    <h2>Eligible Students</h2>
+
+    {# NEW: confirms the drive was saved #}
+    <p class="success">Drive saved. {{ students | length }} eligible student(s) found.</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>S.No.</th>
+                <th>Student Name</th>
+                <th>Enrollment</th>
+                <th>Branch</th>
+                <th>CGPA</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for student in students %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ student.name }}</td>
+                <td>{{ student.enrollment }}</td>
+                <td>{{ student.branch }}</td>
+                <td>{{ student.cgpa }}</td>
+                <td> <a href="/tp/view-json/{{ student.id }}" class="btn">View JSON</a></td>
+            </tr>
+
+            {% else %}
+            <tr><td colspan="6">No eligible students found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
+
